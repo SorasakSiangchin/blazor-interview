@@ -1,0 +1,303 @@
+@page "/users"
+
+@inject UserService UserService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>User Management</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8 mb-8">
+    <!-- Header Section -->
+    <MudPaper Elevation="0" Class="pa-6 mb-6" Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 16px;">
+        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+            <div>
+                <MudText Typo="Typo.h4" Color="Color.Surface" Class="fw-bold mb-2 text-white">
+                    User Management
+                </MudText>
+                <MudText Typo="Typo.body2" Color="Color.Surface" Style="opacity: 0.9;" Class="text-white">
+                    Manage your team members and their roles
+                </MudText>
+            </div>
+            <MudButton
+                Variant="Variant.Filled"
+                Color="Color.Success"
+                StartIcon="@Icons.Material.Filled.Add"
+                OnClick="NavigateToCreate"
+                Size="Size.Large">
+                Add User
+            </MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <!-- Search and Table Section -->
+    <MudPaper Elevation="2" Class="pa-6" Style="border-radius: 16px;">
+        <!-- Search Bar -->
+        <MudTextField
+            @bind-Value="_searchString"
+            Placeholder="Search by name or email..."
+            Adornment="Adornment.Start"
+            AdornmentIcon="@Icons.Material.Filled.Search"
+            IconSize="Size.Medium"
+            Variant="Variant.Outlined"
+            Margin="Margin.Dense"
+            Clearable="true"
+            OnClearButtonClick="@(async () => { _searchString = string.Empty; await LoadUsers(); })"
+            OnKeyUp="@(async (e) => { if (e.Key == "Enter") await LoadUsers(); })"
+            Class="mb-4"
+            Style="border-radius: 12px;" />
+
+        <!-- Users Table -->
+        <MudTable
+            Items="@_filteredUsers"
+            Dense="false"
+            Hover="true"
+            Loading="@_loading"
+            LoadingProgressColor="Color.Primary"
+            
+            Elevation="0"
+            Class="user-table">
+            <HeaderContent >
+                <MudTh Style="font-weight: 600;">User</MudTh>
+                <MudTh Style="font-weight: 600;">Contact</MudTh>
+                <MudTh Style="font-weight: 600;">Role</MudTh>
+                <MudTh Style="font-weight: 600; text-align: right;">Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="User">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                        <MudAvatar
+                            Size="Size.Medium"
+                            Style="width: 48px; height: 48px;">
+                            @if (!string.IsNullOrEmpty(context.ProfileImageUrl))
+                            {
+                                <MudImage Src="@context.ProfileImageUrl" Alt="@context.FirstName" ObjectFit="ObjectFit.Cover" />
+                            }
+                            else
+                            {
+                                <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Medium" />
+                            } 
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.body1" Style="font-weight: 600;">
+                                @context.FirstName @context.LastName
+                            </MudText>
+                        </div>
+                    </MudStack>
+                </MudTd>
+                <MudTd DataLabel="Contact">
+                    <div>
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-1">
+                            <MudIcon Icon="@Icons.Material.Filled.Email" Size="Size.Small" Color="Color.Default" Style="opacity: 0.6;" />
+                            <MudText Typo="Typo.body2">@context.Email</MudText>
+                        </MudStack>
+                        @if (!string.IsNullOrEmpty(context.PhoneNumber))
+                        {
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                                <MudIcon Icon="@Icons.Material.Filled.Phone" Size="Size.Small" Color="Color.Default" Style="opacity: 0.6;" />
+                                <MudText Typo="Typo.body2">@context.PhoneNumber</MudText>
+                            </MudStack>
+                        }
+                    </div>
+                </MudTd>
+                <MudTd DataLabel="Role">
+                    <MudChip T="string"
+                        Size="Size.Small"
+                        Color="@GetRoleColor(context.Role)"
+                        Style="border-radius: 8px; font-weight: 600;">
+                        @context.Role
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Actions" Style="text-align: right;">
+                    <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="1">
+                        <MudIconButton
+                            Icon="@Icons.Material.Filled.Edit"
+                            Color="Color.Primary"
+                            Size="Size.Medium"
+                            OnClick="@(() => NavigateToEdit(context.Id))"
+                            title="Edit user" />
+                        <MudIconButton
+                            Icon="@Icons.Material.Filled.Delete"
+                            Color="Color.Error"
+                            Size="Size.Medium"
+                            OnClick="@(() => DeleteUserAsync(context))"
+                            title="Delete user" />
+                    </MudStack>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <div class="pa-8 text-center">
+                    <MudIcon Icon="@Icons.Material.Filled.SearchOff" Size="Size.Large" Color="Color.Default" Style="opacity: 0.3; font-size: 80px;" />
+                    <MudText Typo="Typo.h6" Class="mt-4 mb-2" Style="opacity: 0.6;">No users found</MudText>
+                    <MudText Typo="Typo.body2" Style="opacity: 0.5;">
+                        @if (string.IsNullOrEmpty(_searchString))
+                        {
+                            <text>Start by adding your first user</text>
+                        }
+                        else
+                        {
+                            <text>Try adjusting your search criteria</text>
+                        }
+                    </MudText>
+                </div>
+            </NoRecordsContent>
+            <LoadingContent>
+                <div class="pa-8 text-center">
+                    <MudProgressCircular Color="Color.Primary" Size="Size.Large" Indeterminate="true" />
+                    <MudText Typo="Typo.body1" Class="mt-4">Loading users...</MudText>
+                </div>
+            </LoadingContent>
+            <PagerContent>
+                <MudTablePager
+                    PageSizeOptions="new int[] { 5, 10, 25, 50 }"
+                    InfoFormat="@($"{_filteredUsers.Count} users total")"
+                    HorizontalAlignment="HorizontalAlignment.Right" />
+            </PagerContent>
+        </MudTable>
+    </MudPaper>
+</MudContainer>
+
+<style>
+    /* Custom styling for the user management page */
+    .user-table .mud-table-cell {
+        padding: 16px 12px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .user-table .mud-table-row:hover {
+        background-color: rgba(103, 126, 234, 0.04);
+        transition: background-color 0.2s ease;
+    }
+
+    .user-table .mud-table-head .mud-table-cell {
+        background-color: rgba(0, 0, 0, 0.02);
+        border-bottom: 2px solid rgba(0, 0, 0, 0.1);
+    }
+
+    /* Smooth transitions */
+    .mud-button,
+    .mud-icon-button,
+    .mud-chip {
+        transition: all 0.2s ease;
+    }
+
+    .mud-icon-button:hover {
+        transform: scale(1.1);
+    }
+
+    /* Avatar styling */
+    .mud-avatar {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Paper elevation animation */
+    .mud-paper {
+        transition: box-shadow 0.3s ease;
+    }
+</style>
+
+@code {
+    private List<User> _users = new();
+    private List<User> _filteredUsers = new();
+    private bool _loading = true;
+    private string _searchString = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadUsers();
+    }
+
+    /// Loads all users from the database
+    private async Task LoadUsers()
+    {
+        _loading = true;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_searchString))
+            {
+                _users = await UserService.GetAllUsersAsync();
+            }
+            else
+            {
+                _users = await UserService.SearchUsersAsync(_searchString);
+            }
+            _filteredUsers = _users;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading users: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    /// Navigates to the create user page
+    private void NavigateToCreate()
+    {
+        Navigation.NavigateTo("/users/create");
+    }
+
+    /// Navigates to the edit user page
+    private void NavigateToEdit(string userId)
+    {
+        Navigation.NavigateTo($"/users/edit/{userId}");
+    }
+
+    /// Deletes a user after confirmation
+    private async Task DeleteUserAsync(User user)
+    {
+        var parameters = new DialogParameters
+        {
+            ["ContentText"] = $"Are you sure you want to delete {user.FirstName} {user.LastName}? This action cannot be undone and will also delete their profile image.",
+            ["ButtonText"] = "Delete",
+            ["Color"] = Color.Error
+        };
+
+        var options = new DialogOptions
+        {
+            CloseOnEscapeKey = true,
+            MaxWidth = MaxWidth.Small,
+            CloseButton = true
+        };
+
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("Delete User", parameters, options);
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled)
+        {
+            try
+            {
+                var success = await UserService.DeleteUserAsync(user.Id);
+                if (success)
+                {
+                    Snackbar.Add($"User {user.FirstName} {user.LastName} deleted successfully", Severity.Success);
+                    await LoadUsers();
+                }
+                else
+                {
+                    Snackbar.Add("User not found", Severity.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Error deleting user: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+
+
+    /// Gets the color for a role chip based on the role
+    private Color GetRoleColor(string role)
+    {
+        return role switch
+        {
+            "Admin" => Color.Error,
+            "Manager" => Color.Warning,
+            "User" => Color.Primary,
+            _ => Color.Default
+        };
+    }
+}

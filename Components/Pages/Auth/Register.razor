@@ -1,0 +1,409 @@
+@page "/register"
+@layout PublicLayout
+@using BlazorInterview.Services
+@using BlazorInterview.Models
+@inject UserService UserService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Register - Interview Management</PageTitle>
+
+<div class="auth-container">
+    <div class="auth-card">
+        <!-- Brand Section -->
+        <div class="auth-brand">
+            <div class="auth-brand-icon">
+                <MudIcon Icon="@Icons.Material.Filled.PersonAdd"
+                         Color="Color.Default"
+                         Size="Size.Large"
+                         Style="color: white; font-size: 2rem;" />
+            </div>
+            <h1 class="auth-title">Create Account</h1>
+            <p class="auth-subtitle">Join us and start managing interviews</p>
+        </div>
+
+        <!-- Registration Form -->
+        <MudForm @ref="_form" Class="auth-form">
+            <!-- Name Fields Row -->
+            <div class="auth-row">
+                <MudTextField @bind-Value="_firstName"
+                              Label="First Name"
+                              Variant="Variant.Outlined"
+                              Required="true"
+                              RequiredError="First name is required"
+                              FullWidth="true"
+                              Disabled="_isLoading"
+                              Style="border-radius: 10px;" />
+
+                <MudTextField @bind-Value="_lastName"
+                              Label="Last Name"
+                              Variant="Variant.Outlined"
+                              Required="true"
+                              RequiredError="Last name is required"
+                              FullWidth="true"
+                              Disabled="_isLoading"
+                              Style="border-radius: 10px;" />
+            </div>
+
+            <!-- Email Field -->
+            <div class="auth-field">
+                <MudTextField @bind-Value="_email"
+                              Label="Email Address"
+                              Variant="Variant.Outlined"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Email"
+                              Required="true"
+                              RequiredError="Email is required"
+                              Validation="@(new Func<string, string>(ValidateEmail))"
+                              FullWidth="true"
+                              Disabled="_isLoading"
+                              InputType="InputType.Email"
+                              Style="border-radius: 10px;" />
+            </div>
+
+            <!-- Phone Number Field -->
+            <div class="auth-field">
+                <MudTextField @bind-Value="_phoneNumber"
+                              Label="Phone Number (Optional)"
+                              Variant="Variant.Outlined"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Phone"
+                              FullWidth="true"
+                              Disabled="_isLoading"
+                              Style="border-radius: 10px;" />
+            </div>
+
+            <!-- Role Selection -->
+            <div class="role-select">
+                <MudSelect @bind-Value="_role"
+                           Label="Role"
+                           Variant="Variant.Outlined"
+                           Adornment="Adornment.Start"
+                           AdornmentIcon="@Icons.Material.Filled.WorkOutline"
+                           Required="true"
+                           FullWidth="true"
+                           Disabled="_isLoading"
+                           Style="border-radius: 10px;">
+                    <MudSelectItem Value="@("User")">User</MudSelectItem>
+                    <MudSelectItem Value="@("Manager")">Manager</MudSelectItem>
+                    <MudSelectItem Value="@("Admin")">Admin</MudSelectItem>
+                </MudSelect>
+            </div>
+
+            <!-- Password Field -->
+            <div class="auth-field">
+                <MudTextField @bind-Value="_password"
+                              Label="Password"
+                              Variant="Variant.Outlined"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Lock"
+                              Required="true"
+                              RequiredError="Password is required"
+                              Validation="@(new Func<string, string>(ValidatePassword))"
+                              FullWidth="true"
+                              Disabled="_isLoading"
+                              InputType="@_passwordInputType"
+                              Style="border-radius: 10px;"
+                              @oninput="@((ChangeEventArgs e) => OnPasswordChanged(e.Value?.ToString() ?? string.Empty))">
+                    <Adornment>
+                        <MudIconButton Icon="@_passwordIcon"
+                                       OnClick="TogglePasswordVisibility"
+                                       Class="password-toggle"
+                                       Size="Size.Small"
+                                       Edge="Edge.End" />
+                    </Adornment>
+                </MudTextField>
+
+                @if (!string.IsNullOrEmpty(_password))
+                {
+                    <div class="password-strength">
+                        <div class="password-strength-bar @_passwordStrengthClass"></div>
+                    </div>
+                    <div class="password-strength-text">
+                        Password strength: @_passwordStrengthText
+                    </div>
+                }
+            </div>
+
+            <!-- Confirm Password Field -->
+            <div class="auth-field">
+                <MudTextField @bind-Value="_confirmPassword"
+                              Label="Confirm Password"
+                              Variant="Variant.Outlined"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Lock"
+                              Required="true"
+                              RequiredError="Password confirmation is required"
+                              Validation="@(new Func<string, string>(ValidateConfirmPassword))"
+                              FullWidth="true"
+                              Disabled="_isLoading"
+                              InputType="@_confirmPasswordInputType"
+                              Style="border-radius: 10px;">
+                    <Adornment>
+                        <MudIconButton Icon="@_confirmPasswordIcon"
+                                       OnClick="ToggleConfirmPasswordVisibility"
+                                       Class="password-toggle"
+                                       Size="Size.Small"
+                                       Edge="Edge.End" />
+                    </Adornment>
+                </MudTextField>
+            </div>
+
+            <!-- Register Button -->
+            <MudButton Class="register-button"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Disabled="_isLoading"
+                       OnClick="HandleRegister">
+                @if (_isLoading)
+                {
+                    <div class="loading-overlay">
+                        <div class="loading-spinner"></div>
+                        <span>Creating account...</span>
+                    </div>
+                }
+                else
+                {
+                    <span>Create Account</span>
+                }
+            </MudButton>
+        </MudForm>
+
+        <!-- Footer Section -->
+        <div class="auth-footer">
+            <p class="auth-footer-text">
+                Already have an account?
+                <a href="/login" class="auth-link">Sign in</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+@code {
+    // Form reference for validation
+    private MudForm? _form;
+
+    // Form fields
+    private string _firstName = string.Empty;
+    private string _lastName = string.Empty;
+    private string _email = string.Empty;
+    private string _phoneNumber = string.Empty;
+    private string _role = "User";
+    private string _password = string.Empty;
+    private string _confirmPassword = string.Empty;
+
+    // UI state
+    private bool _isLoading = false;
+    private bool _showPassword = false;
+    private bool _showConfirmPassword = false;
+    private InputType _passwordInputType = InputType.Password;
+    private InputType _confirmPasswordInputType = InputType.Password;
+    private string _passwordIcon = Icons.Material.Filled.VisibilityOff;
+    private string _confirmPasswordIcon = Icons.Material.Filled.VisibilityOff;
+
+    // Password strength indicators
+    private string _passwordStrengthClass = string.Empty;
+    private string _passwordStrengthText = string.Empty;
+
+    /// <summary>
+    /// Toggles password visibility between hidden and visible states
+    /// </summary>
+    private void TogglePasswordVisibility()
+    {
+        _showPassword = !_showPassword;
+        _passwordInputType = _showPassword ? InputType.Text : InputType.Password;
+        _passwordIcon = _showPassword ? Icons.Material.Filled.Visibility : Icons.Material.Filled.VisibilityOff;
+    }
+
+    /// <summary>
+    /// Toggles confirm password visibility between hidden and visible states
+    /// </summary>
+    private void ToggleConfirmPasswordVisibility()
+    {
+        _showConfirmPassword = !_showConfirmPassword;
+        _confirmPasswordInputType = _showConfirmPassword ? InputType.Text : InputType.Password;
+        _confirmPasswordIcon = _showConfirmPassword ? Icons.Material.Filled.Visibility : Icons.Material.Filled.VisibilityOff;
+    }
+
+    /// <summary>
+    /// Handles password input changes and updates strength indicator
+    /// </summary>
+    /// <param name="password">Current password value</param>
+    private void OnPasswordChanged(string password)
+    {
+        if (string.IsNullOrEmpty(password))
+        {
+            _passwordStrengthClass = string.Empty;
+            _passwordStrengthText = string.Empty;
+            return;
+        }
+
+        // Calculate password strength based on various criteria
+        int strength = 0;
+
+        if (password.Length >= 6) strength++;
+        if (password.Length >= 10) strength++;
+        if (password.Any(char.IsUpper)) strength++;
+        if (password.Any(char.IsLower)) strength++;
+        if (password.Any(char.IsDigit)) strength++;
+        if (password.Any(ch => !char.IsLetterOrDigit(ch))) strength++;
+
+        // Determine strength level
+        if (strength <= 2)
+        {
+            _passwordStrengthClass = "weak";
+            _passwordStrengthText = "Weak";
+        }
+        else if (strength <= 4)
+        {
+            _passwordStrengthClass = "medium";
+            _passwordStrengthText = "Medium";
+        }
+        else
+        {
+            _passwordStrengthClass = "strong";
+            _passwordStrengthText = "Strong";
+        }
+    }
+
+    /// <summary>
+    /// Validates email format
+    /// </summary>
+    /// <param name="email">Email address to validate</param>
+    /// <returns>Error message if invalid, null if valid</returns>
+    private string? ValidateEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return "Email is required";
+        }
+
+        // Basic email validation
+        if (!email.Contains("@") || !email.Contains("."))
+        {
+            return "Please enter a valid email address";
+        }
+
+        // More comprehensive email validation
+        var emailParts = email.Split('@');
+        if (emailParts.Length != 2 || string.IsNullOrWhiteSpace(emailParts[0]) || string.IsNullOrWhiteSpace(emailParts[1]))
+        {
+            return "Please enter a valid email address";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Validates password requirements
+    /// </summary>
+    /// <param name="password">Password to validate</param>
+    /// <returns>Error message if invalid, null if valid</returns>
+    private string? ValidatePassword(string password)
+    {
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            return "Password is required";
+        }
+
+        if (password.Length < 6)
+        {
+            return "Password must be at least 6 characters";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Validates that password confirmation matches the password
+    /// </summary>
+    /// <param name="confirmPassword">Confirmation password to validate</param>
+    /// <returns>Error message if invalid, null if valid</returns>
+    private string? ValidateConfirmPassword(string confirmPassword)
+    {
+        if (string.IsNullOrWhiteSpace(confirmPassword))
+        {
+            return "Password confirmation is required";
+        }
+
+        if (confirmPassword != _password)
+        {
+            return "Passwords do not match";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Handles the registration form submission
+    /// Creates a new user account and navigates to login page on success
+    /// </summary>
+    private async Task HandleRegister()
+    {
+        // Validate form
+        if (_form != null)
+        {
+            await _form.Validate();
+
+            if (!_form.IsValid)
+            {
+                Snackbar.Add("Please fix the validation errors", Severity.Error);
+                return;
+            }
+        }
+
+        // Additional validation for role selection
+        if (string.IsNullOrWhiteSpace(_role))
+        {
+            Snackbar.Add("Please select a role", Severity.Error);
+            return;
+        }
+
+        _isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            // Create new user object
+            var newUser = new User
+            {
+                FirstName = _firstName.Trim(),
+                LastName = _lastName.Trim(),
+                Email = _email.Trim().ToLower(),
+                PhoneNumber = _phoneNumber.Trim(),
+                Role = _role,
+                PasswordHash = _password // UserService will hash this
+            };
+
+            // Create user using UserService
+            var createdUser = await UserService.CreateUserAsync(newUser);
+
+            // Show success message
+            Snackbar.Add("Account created successfully! Please sign in.", Severity.Success);
+
+            // Small delay to show success message
+            await Task.Delay(800);
+
+            // Navigate to login page
+            Navigation.NavigateTo("/login");
+        }
+        catch (Exception ex)
+        {
+            // Check for common errors
+            if (ex.Message.Contains("duplicate") || ex.Message.Contains("unique"))
+            {
+                Snackbar.Add("An account with this email already exists", Severity.Error);
+            }
+            else
+            {
+                Snackbar.Add($"Registration failed: {ex.Message}", Severity.Error);
+            }
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+}

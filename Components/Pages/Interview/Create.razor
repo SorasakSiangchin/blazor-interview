@@ -1,0 +1,175 @@
+@page "/interviews/create"
+@using BlazorInterview.Models
+@using BlazorInterview.Data
+@using Microsoft.EntityFrameworkCore
+@using System.Globalization
+@inject ApplicationDbContext DbContext
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<PageTitle>Create Interview</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-4">
+    <MudPaper Class="pa-6" Elevation="0">
+        <MudStack Spacing="4">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                <MudText Typo="Typo.h5">Create New Interview</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Close"
+                               OnClick="Cancel"
+                               Size="Size.Small" />
+            </MudStack>
+
+            <EditForm Model="interview" OnValidSubmit="HandleSubmit">
+                <DataAnnotationsValidator />
+
+                <MudStack Spacing="3">
+                    <MudTextField @bind-Value="interview.Title"
+                                  Label="Title"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  RequiredError="Title is required" />
+
+                    <MudTextField @bind-Value="interview.Position"
+                                  Label="Position"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  RequiredError="Position is required" />
+
+                    <MudTextField @bind-Value="interview.Company"
+                                  Label="Company"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  RequiredError="Company is required" />
+
+                    <MudDatePicker @bind-Date="interviewDate"
+                                   Label="Interview Date"
+                                   Variant="Variant.Outlined"
+                                   Required="true"
+                                   RequiredError="Interview date is required"
+                                   Culture="@(new CultureInfo("en-US"))" />
+
+                    <MudSelect @bind-Value="interview.Status"
+                               Label="Status"
+                               Variant="Variant.Outlined"
+                               Required="true">
+                        <MudSelectItem Value="@("Scheduled")">Scheduled</MudSelectItem>
+                        <MudSelectItem Value="@("Completed")">Completed</MudSelectItem>
+                        <MudSelectItem Value="@("Cancelled")">Cancelled</MudSelectItem>
+                    </MudSelect>
+
+                    <MudTextField @bind-Value="interview.Description"
+                                  Label="Description"
+                                  Variant="Variant.Outlined"
+                                  Lines="3"
+                                  MaxLength="500" />
+
+                    <MudTextField @bind-Value="interview.Notes"
+                                  Label="Notes"
+                                  Variant="Variant.Outlined"
+                                  Lines="4"
+                                  MaxLength="1000" />
+
+                    <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="2" Class="mt-2">
+                        <MudButton Variant="Variant.Outlined"
+                                   OnClick="Cancel">
+                            Cancel
+                        </MudButton>
+                        <MudButton ButtonType="ButtonType.Submit"
+                                   Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   Disabled="isSaving">
+                            @if (isSaving)
+                            {
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                                <text>Creating...</text>
+                            }
+                            else
+                            {
+                                <text>Create Interview</text>
+                            }
+                        </MudButton>
+                    </MudStack>
+                </MudStack>
+            </EditForm>
+        </MudStack>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private Interview interview = new();
+    private DateTime? interviewDate = DateTime.Today;
+    private bool isSaving = false;
+     protected override void OnInitialized()
+    {
+        // Initialize with default values
+        interview.Status = "Scheduled";
+        interview.Title = "UI/UX Designer";
+        interview.Position = "Creative Studio Ltd.";
+        interview.Company = "FinTech Startup";
+        interview.Description = "Portfolio presentation and design process discussion. Please bring printed portfolio and be ready to present 3 case studies.";
+        interview.Notes = "Candidate portfolio looks impressive. Excited to see their design process.";
+    }
+    
+    protected override Task OnInitializedAsync()
+    {
+        OnInitialized();
+
+        return base.OnInitializedAsync();
+ 
+    }
+
+   
+
+    private async Task HandleSubmit()
+    {
+        isSaving = true;
+
+        try
+        {
+            if (interviewDate.HasValue)
+            {
+                // Convert Local DateTime to UTC for PostgreSQL
+                var localDate = interviewDate.Value;
+                interview.InterviewDate = DateTime.SpecifyKind(localDate, DateTimeKind.Utc);
+            }
+
+            interview.Id = Guid.NewGuid().ToString();
+            interview.CreatedDate = DateTime.UtcNow;
+            interview.UpdatedDate = DateTime.UtcNow;
+
+            // UserId is optional - can be set later when authentication is implemented
+            interview.UserId = null;
+
+            await DbContext.Interviews.AddAsync(interview);
+            await DbContext.SaveChangesAsync();
+
+            Snackbar.Add("Interview created successfully!", Severity.Success);
+            Navigation.NavigateTo("/interviews");
+        }
+        catch (Exception ex)
+        {
+            var errorMessage = ex.InnerException != null
+                ? $"Error: {ex.InnerException.Message}"
+                : $"Error: {ex.Message}";
+
+            Snackbar.Add(errorMessage, Severity.Error);
+
+            // Log to console for debugging
+            Console.WriteLine($"Full Error: {ex}");
+            if (ex.InnerException != null)
+            {
+                Console.WriteLine($"Inner Exception: {ex.InnerException}");
+            }
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/interviews");
+    }
+}

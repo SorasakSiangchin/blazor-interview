@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tailwindcss:*)",
+      "Bash(node:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run build:css:*)",
+      "Bash(dotnet --version)",
+      "Bash(dotnet new:*)",
+      "Bash(dotnet add:*)",
+      "Bash(dir)",
+      "Bash(dir:*)",
+      "Bash(dotnet build)",
+      "Bash(mkdir:*)",
+      "Bash(dotnet ef migrations:*)",
+      "Bash(dotnet ef database:*)",
+      "Bash(del \"D:\\Development\\DotNet\\BlazorInterview\\Components\\Shared\\ConfirmDialog.razor\")",
+      "Bash(dotnet build:*)",
+      "Bash(test:*)",
+      "Bash(dotnet list:*)",
+      "Bash(findstr:*)",
+      "WebSearch",
+      "Read(//d/**)",
+      "Bash(dotnet clean:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

@@ -1,0 +1,366 @@
+@page "/interviews"
+@using BlazorInterview.Models
+@using BlazorInterview.Data
+@using Microsoft.EntityFrameworkCore
+@using CurrieTechnologies.Razor.SweetAlert2
+@inject ApplicationDbContext DbContext
+@inject NavigationManager Navigation
+@inject SweetAlertService Swal
+@rendermode InteractiveServer
+
+<PageTitle>Interviews</PageTitle>
+
+<style>
+    /* Ensure pagination is centered and responsive on all devices */
+    .pagination-centered {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    /* Responsive adjustments for mobile devices */
+    @@media (max-width: 600px) {
+        .pagination-info {
+            flex-direction: column !important;
+            gap: 8px;
+            text-align: center;
+        }
+
+        .pagination-info > * {
+            width: 100%;
+        }
+
+        /* Make pagination buttons more touch-friendly on mobile */
+        .pagination-centered .mud-pagination-item {
+            min-width: 36px;
+            min-height: 36px;
+        }
+    }
+</style>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4">
+    <MudStack Class="h-full" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Row="true">
+        <MudText Typo="Typo.h4" Class="mb-4 text-cente a">Interview Management</MudText>
+
+        <MudFab Size="Size.Small" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Label="New Interview" Class="mt-4"
+            OnClick="OpenCreateDialog" />
+    </MudStack>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="0">
+        <MudTextField @bind-Value="searchText"
+                      Placeholder="Search by title, position, company, or status..."
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      IconSize="Size.Medium"
+                      Immediate="true"
+                      DebounceInterval="300"
+                      OnDebounceIntervalElapsed="SearchInterviews"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Class="mb-2" />
+    </MudPaper>
+
+    @if (isLoading)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mb-4" />
+    }
+    else if (!filteredInterviews.Any())
+    {
+        <MudPaper Class="pa-8 text-center" Elevation="0">
+            <MudIcon Icon="@Icons.Material.Filled.SearchOff" Size="Size.Large" Class="mb-2" />
+            <MudText Typo="Typo.body1">No interviews found</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <!-- Results count display -->
+        <MudPaper Class="pa-3 mb-3 d-flex justify-space-between align-center pagination-info" Elevation="0">
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                <strong>@filteredInterviews.Count</strong> interview@(filteredInterviews.Count != 1 ? "s" : "") found
+                @if (filteredInterviews.Count > pageSize)
+                {
+                    <span> - Showing @GetPageStartIndex() to @GetPageEndIndex()</span>
+                }
+            </MudText>
+
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                Page <strong>@currentPage</strong> of <strong>@totalPages</strong>
+            </MudText>
+        </MudPaper>
+
+        <!-- Interview cards grid -->
+        <MudGrid Spacing="3">
+            @foreach (var interview in paginatedInterviews)
+            {
+                <MudItem xs="12" sm="6" md="4">
+                    <MudCard Elevation="1" Class="mud-height-full">
+                        <MudCardContent>
+                            <MudText Typo="Typo.h6" Class="mb-2">@interview.Title</MudText>
+
+                            <MudStack Spacing="2">
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                                    <MudIcon Icon="@Icons.Material.Filled.Work" Size="Size.Small" />
+                                    <MudText Typo="Typo.body2">@interview.Position</MudText>
+                                </MudStack>
+
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                                    <MudIcon Icon="@Icons.Material.Filled.Business" Size="Size.Small" />
+                                    <MudText Typo="Typo.body2">@interview.Company</MudText>
+                                </MudStack>
+
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                                    <MudIcon Icon="@Icons.Material.Filled.CalendarToday" Size="Size.Small" />
+                                    <MudText Typo="Typo.body2">@interview.InterviewDate.ToString("MMM dd, yyyy")</MudText>
+                                </MudStack>
+
+                                <MudChip T="string"
+                                         Size="Size.Small"
+                                         Color="@GetStatusColor(interview.Status)"
+                                         Variant="Variant.Filled">
+                                    @interview.Status
+                                </MudChip>
+                            </MudStack>
+
+                            @if (!string.IsNullOrEmpty(interview.Description))
+                            {
+                                <MudText Typo="Typo.body2" Class="mt-3" Color="Color.Secondary">
+                                    @(interview.Description.Length > 100
+                                        ? interview.Description.Substring(0, 100) + "..."
+                                        : interview.Description)
+                                </MudText>
+                            }
+                        </MudCardContent>
+
+                        <MudCardActions>
+                            <MudButton Variant="Variant.Text"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       OnClick="@(() => NavigateToEdit(interview.Id))">
+                                Edit
+                            </MudButton>
+                            <MudButton Variant="Variant.Text"
+                                       Color="Color.Error"
+                                       StartIcon="@Icons.Material.Filled.Delete"
+                                       Size="Size.Small"
+                                       OnClick="@(() => ConfirmDelete(interview))">
+                                Delete
+                            </MudButton>
+                        </MudCardActions>
+                    </MudCard>
+                </MudItem>
+            }
+        </MudGrid>
+
+        <!-- Pagination component -->
+        @if (totalPages > 1)
+        {
+            <MudPaper Class="pa-4 mt-4 d-flex justify-center" Elevation="0">
+                <MudPagination
+                    Count="@totalPages"
+                    SelectedChanged="OnPageChanged"
+                    Selected="@currentPage"
+                    Color="Color.Primary"
+                    Size="Size.Medium"
+                    ShowFirstButton="true"
+                    ShowLastButton="true"
+                    BoundaryCount="1"
+                    MiddleCount="2"
+                    Class="pagination-centered" />
+            </MudPaper>
+        }
+    }
+</MudContainer>
+
+@code {
+    // Data collections
+    private List<Interview> interviews = new();
+    private List<Interview> filteredInterviews = new();
+    private List<Interview> paginatedInterviews = new();
+
+    // Search and pagination state
+    private string searchText = string.Empty;
+    private bool isLoading = true;
+    private int currentPage = 1;
+    private const int pageSize = 9; // 9 items fit nicely in a 3-column grid
+    private int totalPages => (int)Math.Ceiling(filteredInterviews.Count / (double)pageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadInterviews();
+    }
+
+    /// <summary>
+    /// Loads all interviews from the database and initializes pagination
+    /// </summary>
+    private async Task LoadInterviews()
+    {
+        isLoading = true;
+        interviews = await DbContext.Interviews
+            .Include(i => i.User)
+            .OrderByDescending(i => i.InterviewDate)
+            .ToListAsync();
+
+        filteredInterviews = interviews;
+        UpdatePaginatedList();
+        isLoading = false;
+    }
+
+    /// <summary>
+    /// Searches interviews based on the search text and resets pagination to page 1
+    /// </summary>
+    private void SearchInterviews()
+    {
+        if (string.IsNullOrWhiteSpace(searchText))
+        {
+            filteredInterviews = interviews;
+        }
+        else
+        {
+            var search = searchText.ToLower();
+            filteredInterviews = interviews.Where(i =>
+                i.Title.ToLower().Contains(search) ||
+                i.Position.ToLower().Contains(search) ||
+                i.Company.ToLower().Contains(search) ||
+                i.Status.ToLower().Contains(search)
+            ).ToList();
+        }
+
+        // Reset to page 1 when search changes
+        currentPage = 1;
+        UpdatePaginatedList();
+    }
+
+    /// <summary>
+    /// Updates the paginated list based on current page and filtered results
+    /// </summary>
+    private void UpdatePaginatedList()
+    {
+        // Calculate the items to skip based on current page
+        int skip = (currentPage - 1) * pageSize;
+
+        // Get the current page of items
+        paginatedInterviews = filteredInterviews
+            .Skip(skip)
+            .Take(pageSize)
+            .ToList();
+
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Handles page change event from MudPagination component
+    /// </summary>
+    private void OnPageChanged(int newPage)
+    {
+        currentPage = newPage;
+        UpdatePaginatedList();
+    }
+
+    /// <summary>
+    /// Gets the starting index for the current page (for display purposes)
+    /// </summary>
+    private int GetPageStartIndex()
+    {
+        if (filteredInterviews.Count == 0) return 0;
+        return ((currentPage - 1) * pageSize) + 1;
+    }
+
+    /// <summary>
+    /// Gets the ending index for the current page (for display purposes)
+    /// </summary>
+    private int GetPageEndIndex()
+    {
+        int endIndex = currentPage * pageSize;
+        return Math.Min(endIndex, filteredInterviews.Count);
+    }
+
+    private Color GetStatusColor(string status)
+    {
+        return status switch
+        {
+            "Scheduled" => Color.Info,
+            "Completed" => Color.Success,
+            "Cancelled" => Color.Error,
+            _ => Color.Default
+        };
+    }
+
+    private void NavigateToEdit(string id)
+    {
+        Navigation.NavigateTo($"/interviews/edit/{id}");
+    }
+
+    private async Task ConfirmDelete(Interview interview)
+    {
+        var result = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "ลบ Interview หรือไม่?",
+            Icon = SweetAlertIcon.Warning,
+            ShowCancelButton = true,
+            ConfirmButtonText = "ตกลง",
+            CancelButtonText = "ยกเลิก",
+            ConfirmButtonColor = "#d33",
+            CancelButtonColor = "#3085d6",
+            ReverseButtons = true
+        });
+
+        if (!string.IsNullOrEmpty(result.Value))
+        {
+            await DeleteInterview(interview.Id);
+        }
+    }
+
+    /// <summary>
+    /// Deletes an interview and updates the display
+    /// </summary>
+    private async Task DeleteInterview(string id)
+    {
+        try
+        {
+            var interview = await DbContext.Interviews.FindAsync(id);
+            if (interview != null)
+            {
+                DbContext.Interviews.Remove(interview);
+                await DbContext.SaveChangesAsync();
+                await LoadInterviews();
+
+                // Re-apply search filter if active
+                if (!string.IsNullOrWhiteSpace(searchText))
+                {
+                    SearchInterviews();
+                }
+
+                // Adjust current page if we deleted the last item on a page
+                if (paginatedInterviews.Count == 0 && currentPage > 1)
+                {
+                    currentPage = totalPages;
+                    UpdatePaginatedList();
+                }
+
+                await Swal.FireAsync(new SweetAlertOptions
+                {
+                    Title = "ลบสำเร็จแล้ว!",
+                    Icon = SweetAlertIcon.Success,
+                    Timer = 2000,
+                    ShowConfirmButton = false
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync(new SweetAlertOptions
+            {
+                Title = "Error!",
+                Text = $"Error deleting interview: {ex.Message}",
+                Icon = SweetAlertIcon.Error,
+                ConfirmButtonText = "OK"
+            });
+        }
+    }
+
+    private void OpenCreateDialog()
+    {
+        Navigation.NavigateTo("/interviews/create");
+    }
+}

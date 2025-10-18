@@ -1,0 +1,248 @@
+@page "/login"
+@layout PublicLayout
+@using BlazorInterview.Services
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Login - Interview Management</PageTitle>
+
+<div class="auth-container">
+    <div class="auth-card">
+        <!-- Brand Section -->
+        <div class="auth-brand">
+            <div class="auth-brand-icon">
+                <MudIcon Icon="@Icons.Material.Filled.Person"
+                         Color="Color.Default"
+                         Size="Size.Large"
+                         Style="color: white; font-size: 2rem;" />
+            </div>
+            <h1 class="auth-title">Welcome Back</h1>
+            <p class="auth-subtitle">Sign in to your account to continue</p>
+        </div>
+
+        <!-- Login Form -->
+        <MudForm @ref="_form" Class="auth-form">
+            <!-- Email Field -->
+            <div class="auth-field">
+                <MudTextField @bind-Value="_email"
+                              Label="Email Address"
+                              Variant="Variant.Outlined"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Email"
+                              Required="true"
+                              RequiredError="Email is required"
+                              Validation="@(new Func<string, string>(ValidateEmail))"
+                              FullWidth="true"
+                              Disabled="_isLoading"
+                              InputType="InputType.Email"
+                              Style="border-radius: 10px;" />
+            </div>
+
+            <!-- Password Field -->
+            <div class="auth-field">
+                <MudTextField @bind-Value="_password"
+                              Label="Password"
+                              Variant="Variant.Outlined"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Lock"
+                              Required="true"
+                              RequiredError="Password is required"
+                              Validation="@(new Func<string, string>(ValidatePassword))"
+                              FullWidth="true"
+                              Disabled="_isLoading"
+                              InputType="@_passwordInputType"
+                              Style="border-radius: 10px;">
+                    <Adornment>
+                        <MudIconButton Icon="@_passwordIcon"
+                                       OnClick="TogglePasswordVisibility"
+                                       Class="password-toggle"
+                                       Size="Size.Small"
+                                       Edge="Edge.End" />
+                    </Adornment>
+                </MudTextField>
+            </div>
+
+            <!-- Remember Me Checkbox -->
+            <div class="remember-section">
+                <MudCheckBox T="bool"
+                             @bind-Checked="_rememberMe"
+                             Label="Remember me"
+                             Color="Color.Primary"
+                             Dense="true"
+                             Disabled="_isLoading" />
+            </div>
+
+            <!-- Login Button -->
+            <MudButton Class="login-button"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Disabled="_isLoading"
+                       OnClick="HandleLogin">
+                @if (_isLoading)
+                {
+                    <div class="loading-overlay">
+                        <div class="loading-spinner"></div>
+                        <span>Signing in...</span>
+                    </div>
+                }
+                else
+                {
+                    <span>Sign In</span>
+                }
+            </MudButton>
+        </MudForm>
+
+        <!-- Footer Section -->
+        <div class="auth-footer">
+            <p class="auth-footer-text">
+                Don't have an account?
+                <a href="/register" class="auth-link">Create one</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+@code {
+    // Form reference for validation
+    private MudForm? _form;
+
+    // Form fields
+    private string _email = string.Empty;
+    private string _password = string.Empty;
+    private bool _rememberMe = false;
+
+    // UI state
+    private bool _isLoading = false;
+    private bool _showPassword = false;
+    private InputType _passwordInputType = InputType.Password;
+    private string _passwordIcon = Icons.Material.Filled.VisibilityOff;
+
+    /// <summary>
+    /// Toggles password visibility between hidden and visible states
+    /// </summary>
+    private void TogglePasswordVisibility()
+    {
+        _showPassword = !_showPassword;
+        _passwordInputType = _showPassword ? InputType.Text : InputType.Password;
+        _passwordIcon = _showPassword ? Icons.Material.Filled.Visibility : Icons.Material.Filled.VisibilityOff;
+    }
+
+    /// <summary>
+    /// Validates email format
+    /// </summary>
+    /// <param name="email">Email address to validate</param>
+    /// <returns>Error message if invalid, null if valid</returns>
+    private string? ValidateEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return "Email is required";
+        }
+
+        // Simple email validation
+        if (!email.Contains("@") || !email.Contains("."))
+        {
+            return "Please enter a valid email address";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Validates password requirements
+    /// </summary>
+    /// <param name="password">Password to validate</param>
+    /// <returns>Error message if invalid, null if valid</returns>
+    private string? ValidatePassword(string password)
+    {
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            return "Password is required";
+        }
+
+        if (password.Length < 6)
+        {
+            return "Password must be at least 6 characters";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Handles the login form submission
+    /// TODO: Implement actual authentication service
+    /// TODO: Integrate with ASP.NET Core Identity or custom authentication
+    /// TODO: Add JWT token handling for API authentication
+    /// TODO: Implement secure session management
+    /// TODO: Add proper error handling for authentication failures
+    /// TODO: Implement account lockout after failed attempts
+    /// TODO: Add support for forgot password functionality
+    /// TODO: Implement two-factor authentication (2FA) support
+    /// </summary>
+    private async Task HandleLogin()
+    {
+        // Validate form
+        if (_form != null)
+        {
+            await _form.Validate();
+
+            if (!_form.IsValid)
+            {
+                Snackbar.Add("Please fix the validation errors", Severity.Error);
+                return;
+            }
+        }
+
+        _isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            // Simulate authentication delay
+            await Task.Delay(1500);
+
+            // TODO: Implement actual authentication logic here
+            // Example implementation structure:
+            //
+            // var result = await AuthService.LoginAsync(new LoginRequest
+            // {
+            //     Email = _email,
+            //     Password = _password,
+            //     RememberMe = _rememberMe
+            // });
+            //
+            // if (result.IsSuccess)
+            // {
+            //     // Store authentication token
+            //     await LocalStorage.SetItemAsync("authToken", result.Token);
+            //
+            //     // Update authentication state
+            //     await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            //
+            //     // Navigate to dashboard
+            //     Navigation.NavigateTo("/");
+            //     Snackbar.Add("Login successful!", Severity.Success);
+            // }
+            // else
+            // {
+            //     Snackbar.Add(result.ErrorMessage ?? "Invalid credentials", Severity.Error);
+            // }
+
+            // For now, show a placeholder message
+            Snackbar.Add("Authentication service not yet implemented. Please implement login logic.", Severity.Info);
+
+            // Uncomment the following line once authentication is implemented:
+            // Navigation.NavigateTo("/");
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"An error occurred: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+}

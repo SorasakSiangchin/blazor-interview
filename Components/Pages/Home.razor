@@ -1,0 +1,275 @@
+@page "/"
+@using BlazorInterview.Services
+@using BlazorInterview.Data
+@using Microsoft.EntityFrameworkCore
+@inject UserService UserService
+@inject ApplicationDbContext DbContext
+@inject NavigationManager Navigation
+
+<PageTitle>Dashboard - Interview Management</PageTitle>
+
+<style>
+    /* Minimal container */
+    .dashboard-container {
+        padding: 3rem 1rem;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    /* Clean stat cards */
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        padding: 2.5rem;
+        transition: all 0.2s ease;
+        cursor: pointer;
+        text-align: center;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        border-color: rgba(102, 126, 234, 0.3);
+    }
+
+    /* Simple icon styling */
+    .stat-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .stat-icon.users {
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+    }
+
+    .stat-icon.interviews {
+        background: rgba(245, 87, 108, 0.1);
+        color: #f5576c;
+    }
+
+    /* Clean number styling */
+    .stat-number {
+        font-size: 3rem;
+        font-weight: 700;
+        color: #1a202c;
+        margin-bottom: 0.5rem;
+        line-height: 1;
+    }
+
+    /* Label styling */
+    .stat-label {
+        color: #4a5568;
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-sublabel {
+        color: #a0aec0;
+        font-size: 0.875rem;
+    }
+
+    /* Welcome section */
+    .welcome-section {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+
+    .welcome-title {
+        color: #1a202c;
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .welcome-subtitle {
+        color: #718096;
+        font-size: 1rem;
+        font-weight: 400;
+    }
+
+    /* Loading spinner */
+    .loading-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 300px;
+    }
+
+    .spinner {
+        width: 48px;
+        height: 48px;
+        border: 3px solid rgba(102, 126, 234, 0.2);
+        border-top-color: #667eea;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Error state */
+    .error-message {
+        background: #fff5f5;
+        border: 1px solid #feb2b2;
+        color: #c53030;
+        padding: 1.5rem;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    /* Responsive typography */
+    @@media (max-width: 768px) {
+        .welcome-title {
+            font-size: 2rem;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+        }
+
+        .dashboard-container {
+            padding: 2rem 1rem;
+        }
+    }
+</style>
+
+<div class="dashboard-container">
+    <MudContainer MaxWidth="MaxWidth.Large">
+        <!-- Welcome Section -->
+        <div class="welcome-section">
+            <h1 class="welcome-title">Dashboard</h1>
+            <p class="welcome-subtitle">Overview of your system statistics</p>
+        </div>
+
+        @if (_isLoading)
+        {
+            <!-- Loading State -->
+            <div class="loading-container">
+                <div class="spinner"></div>
+                <MudText Typo="Typo.body1" Class="mt-4" Style="color: #718096;">Loading dashboard data...</MudText>
+            </div>
+        }
+        else if (_hasError)
+        {
+            <!-- Error State -->
+            <div class="error-message">
+                <MudIcon Icon="@Icons.Material.Filled.Error" Size="Size.Large" Class="mb-2" />
+                <MudText Typo="Typo.h6">Unable to load dashboard data</MudText>
+                <MudText Typo="Typo.body2" Class="mt-2">@_errorMessage</MudText>
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" Class="mt-3" OnClick="LoadDashboardData">
+                    Try Again
+                </MudButton>
+            </div>
+        }
+        else
+        {
+            <!-- Statistics Cards -->
+            <MudGrid Justify="Justify.Center" Spacing="4">
+                <!-- Users Card -->
+                <MudItem xs="12" md="6">
+                    <div class="stat-card" @onclick="NavigateToUsers">
+                        <div class="stat-icon users">
+                            <MudIcon Icon="@Icons.Material.Filled.People"
+                                     Size="Size.Large"
+                                     Style="font-size: 2rem;" />
+                        </div>
+                        <div class="stat-number">@_userCount</div>
+                        <div class="stat-label">Users</div>
+                        <div class="stat-sublabel">Registered in the system</div>
+                    </div>
+                </MudItem>
+
+                <!-- Interviews Card -->
+                <MudItem xs="12" md="6">
+                    <div class="stat-card" @onclick="NavigateToInterviews">
+                        <div class="stat-icon interviews">
+                            <MudIcon Icon="@Icons.Material.Filled.CalendarMonth"
+                                     Size="Size.Large"
+                                     Style="font-size: 2rem;" />
+                        </div>
+                        <div class="stat-number">@_interviewCount</div>
+                        <div class="stat-label">Interviews</div>
+                        <div class="stat-sublabel">Scheduled and completed</div>
+                    </div>
+                </MudItem>
+            </MudGrid>
+        }
+    </MudContainer>
+</div>
+
+@code {
+    // State management
+    private bool _isLoading = true;
+    private bool _hasError = false;
+    private string _errorMessage = string.Empty;
+
+    // Statistics
+    private int _userCount = 0;
+    private int _interviewCount = 0;
+
+    /// <summary>
+    /// Initializes the component and loads dashboard data
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardData();
+    }
+
+    /// <summary>
+    /// Loads dashboard statistics including user and interview counts
+    /// </summary>
+    private async Task LoadDashboardData()
+    {
+        _isLoading = true;
+        _hasError = false;
+        _errorMessage = string.Empty;
+        StateHasChanged();
+
+        try
+        {
+            // Load user count from UserService
+            var users = await UserService.GetAllUsersAsync();
+            _userCount = users.Count;
+
+            // Load interview count directly from DbContext
+            // TODO: Consider creating an InterviewService for better separation of concerns
+            _interviewCount = await DbContext.Interviews.CountAsync();
+        }
+        catch (Exception ex)
+        {
+            _hasError = true;
+            _errorMessage = $"Error loading data: {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Navigates to the Users management page
+    /// </summary>
+    private void NavigateToUsers()
+    {
+        Navigation.NavigateTo("/users");
+    }
+
+    /// <summary>
+    /// Navigates to the Interviews management page
+    /// </summary>
+    private void NavigateToInterviews()
+    {
+        Navigation.NavigateTo("/interviews");
+    }
+}

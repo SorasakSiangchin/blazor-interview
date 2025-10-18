@@ -1,0 +1,53 @@
+# docker-compose.yml (สร้างในโฟลเดอร์ root ของ project)
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine          # ดึง image PostgreSQL เวอร์ชัน 15 (Alpine = เบาและเล็ก)
+    container_name: blazor_postgres_interview    # ตั้งชื่อ container ว่า "blazor_postgres"
+    
+    environment:                       # ตัวแปรสภาพแวดล้อม (config)
+      POSTGRES_DB: blazor_app_db       # ชื่อฐานข้อมูลที่สร้างอัตโนมัติ
+      POSTGRES_USER: blazor_user       # username สำหรับเข้า database
+      POSTGRES_PASSWORD: blazor_password123  # password
+      PGDATA: /var/lib/postgresql/data/pgdata # ที่เก็บข้อมูลใน container
+    
+    ports:
+      - "5432:5432"                    # เปิด port 5432 (ซ้าย=เครื่องเรา, ขวา=ใน container)
+                                       # เข้าถึงได้จาก localhost:5432                             
+    volumes:                           # เก็บข้อมูลถาวร (ไม่หายเมื่อ container ถูกลบ)
+      - postgres_data:/var/lib/postgresql/data  # เก็บข้อมูล DB (มันเป็น default path ที่ PostgreSQL เก็บข้อมูลภายใน container)
+      - ./init-scripts:/docker-entrypoint-initdb.d/  # ไฟล์ .sql ที่จะรันตอนสร้าง DB ครั้งแรก
+    networks:
+      - blazor_network                 # เชื่อมต่อกับ network ชื่อ "blazor_network"
+    restart: unless-stopped            # รีสตาร์ทอัตโนมัติถ้า container หยุดทำงาน (ยกเว้นหยุดเอง)
+    healthcheck:                       # ตรวจสอบว่า DB พร้อมใช้งานหรือยัง
+      test: ["CMD-SHELL", "pg_isready -U blazor_user -d blazor_app_db"]
+      interval: 30s                    # ตรวจทุก 30 วินาที
+      timeout: 10s                     # รอ 10 วิก่อนถือว่าล้มเหลว
+      retries: 3                       # ลองใหม่ 3 ครั้งก่อนถือว่า unhealthy
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: blazor_pgadmin_interview
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@blazorapp.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "8088:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - blazor_network
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+volumes:
+  postgres_data: # เก็บข้อมูล PostgreSQL (ตาราง, ข้อมูล)
+  pgadmin_data: # เก็บการตั้งค่า pgAdmin
+
+networks:
+  blazor_network:
+    driver: bridge
