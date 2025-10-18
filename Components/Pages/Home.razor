@@ -1,8 +1,10 @@
 @page "/"
 @using BlazorInterview.Services
 @using BlazorInterview.Data
+@using BlazorInterview.Themes
 @using Microsoft.EntityFrameworkCore
 @inject UserService UserService
+@inject CourseService CourseService
 @inject ApplicationDbContext DbContext
 @inject NavigationManager Navigation
 
@@ -12,7 +14,7 @@
     /* Minimal container */
     .dashboard-container {
         padding: 3rem 1rem;
-        max-width: 900px;
+        max-width: 1200px;
         margin: 0 auto;
     }
 
@@ -52,6 +54,11 @@
     .stat-icon.interviews {
         background: rgba(245, 87, 108, 0.1);
         color: #f5576c;
+    }
+
+    .stat-icon.courses {
+        background: rgba(52, 211, 153, 0.1);
+        color: #34d399;
     }
 
     /* Clean number styling */
@@ -176,7 +183,7 @@
             <!-- Statistics Cards -->
             <MudGrid Justify="Justify.Center" Spacing="4">
                 <!-- Users Card -->
-                <MudItem xs="12" md="6">
+                <MudItem xs="12" md="4">
                     <div class="stat-card" @onclick="NavigateToUsers">
                         <div class="stat-icon users">
                             <MudIcon Icon="@Icons.Material.Filled.People"
@@ -190,7 +197,7 @@
                 </MudItem>
 
                 <!-- Interviews Card -->
-                <MudItem xs="12" md="6">
+                <MudItem xs="12" md="4">
                     <div class="stat-card" @onclick="NavigateToInterviews">
                         <div class="stat-icon interviews">
                             <MudIcon Icon="@Icons.Material.Filled.CalendarMonth"
@@ -200,6 +207,20 @@
                         <div class="stat-number">@_interviewCount</div>
                         <div class="stat-label">Interviews</div>
                         <div class="stat-sublabel">Scheduled and completed</div>
+                    </div>
+                </MudItem>
+
+                <!-- Courses Card -->
+                <MudItem xs="12" md="4">
+                    <div class="stat-card" @onclick="NavigateToCourses">
+                        <div class="stat-icon courses">
+                            <MudIcon Icon="@Icons.Material.Filled.School"
+                                     Size="Size.Large"
+                                     Style="font-size: 2rem;" />
+                        </div>
+                        <div class="stat-number">@_courseCount</div>
+                        <div class="stat-label">Courses</div>
+                        <div class="stat-sublabel">Available courses</div>
                     </div>
                 </MudItem>
             </MudGrid>
@@ -216,6 +237,7 @@
     // Statistics
     private int _userCount = 0;
     private int _interviewCount = 0;
+    private int _courseCount = 0;
 
     /// <summary>
     /// Initializes the component and loads dashboard data
@@ -244,6 +266,10 @@
             // Load interview count directly from DbContext
             // TODO: Consider creating an InterviewService for better separation of concerns
             _interviewCount = await DbContext.Interviews.CountAsync();
+
+            // Load course count from CourseService
+            var courses = await CourseService.GetAllCoursesAsync();
+            _courseCount = courses.Count;
         }
         catch (Exception ex)
         {
@@ -271,5 +297,13 @@
     private void NavigateToInterviews()
     {
         Navigation.NavigateTo("/interviews");
+    }
+
+    /// <summary>
+    /// Navigates to the Courses management page
+    /// </summary>
+    private void NavigateToCourses()
+    {
+        Navigation.NavigateTo("/courses");
     }
 }

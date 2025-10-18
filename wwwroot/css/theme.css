@@ -1,0 +1,414 @@
+/* ========================================
+   Custom Theme Styles for Blazor Interview App
+   Purple-Blue Primary | Green Secondary
+   ======================================== */
+
+/* ========================================
+   Gradient Backgrounds
+   ======================================== */
+
+/* Gradient header background - purple-blue gradient */
+.gradient-header-bg {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 16px;
+}
+
+/* Gradient text - purple-blue gradient */
+.gradient-text {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* ========================================
+   Active Navigation Item Styling
+   ======================================== */
+
+/* Active menu item styling - support multiple class variations */
+.mud-nav-link.active,
+.mud-nav-link.mud-selected-item,
+.mud-nav-link-selected {
+    background-color: rgba(103, 126, 234, 0.08) !important;
+    color: rgb(103, 126, 234) !important;
+    border-left: 3px solid rgb(103, 126, 234);
+    font-weight: 500;
+    padding-left: calc(16px - 3px) !important;
+}
+
+/* Hover effect for menu items */
+.mud-nav-link:hover:not(.active):not(.mud-selected-item) {
+    background-color: rgba(103, 126, 234, 0.04);
+}
+
+/* Icon color for active item */
+.mud-nav-link.active .mud-icon-root,
+.mud-nav-link.mud-selected-item .mud-icon-root {
+    color: rgb(103, 126, 234);
+}
+
+/* Smooth transition */
+.mud-nav-link {
+    transition: all 0.2s ease-in-out;
+    border-left: 3px solid transparent;
+    padding-left: 16px;
+}
+
+/* Drawer header styling */
+.mud-drawer-header {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+/* ========================================
+   Page Header Sections
+   ======================================== */
+
+.page-header {
+    padding: 2rem 1.5rem;
+    margin-bottom: 1.5rem;
+    border-radius: 16px;
+}
+
+.page-header-title {
+    color: white;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.page-header-subtitle {
+    color: white;
+    opacity: 0.9;
+}
+
+/* ========================================
+   Action Buttons
+   ======================================== */
+
+/* Primary action buttons (Add User, New Course, etc.) */
+.action-button-primary {
+    background-color: #10B981 !important;
+    color: white !important;
+}
+
+.action-button-primary:hover {
+    background-color: #059669 !important;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3) !important;
+}
+
+.action-button-primary:active {
+    background-color: #047857 !important;
+}
+
+/* ========================================
+   Table Styling
+   ======================================== */
+
+.custom-table .mud-table-cell {
+    padding: 16px 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.custom-table .mud-table-row:hover {
+    background-color: rgba(103, 126, 234, 0.04);
+    transition: background-color 0.2s ease;
+}
+
+.custom-table .mud-table-head .mud-table-cell {
+    background-color: rgba(0, 0, 0, 0.02);
+    border-bottom: 2px solid rgba(0, 0, 0, 0.1);
+    font-weight: 600;
+}
+
+/* ========================================
+   Card Styling
+   ======================================== */
+
+.card-hover {
+    transition: all 0.3s ease;
+}
+
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.course-card-gradient,
+.gradient-card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+/* ========================================
+   Icon Button Styling
+   ======================================== */
+
+.mud-icon-button {
+    transition: all 0.2s ease;
+}
+
+.mud-icon-button:hover {
+    transform: scale(1.1);
+}
+
+/* ========================================
+   Chip Styling
+   ======================================== */
+
+.mud-chip {
+    transition: all 0.2s ease;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+/* ========================================
+   Avatar Styling
+   ======================================== */
+
+.mud-avatar {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* ========================================
+   Paper Elevation Animation
+   ======================================== */
+
+.mud-paper {
+    transition: box-shadow 0.3s ease;
+}
+
+/* ========================================
+   Search and Filter Section
+   ======================================== */
+
+.filter-section {
+    background: var(--mud-palette-background-grey);
+    border-radius: 12px;
+}
+
+/* ========================================
+   Dashboard Stat Cards
+   ======================================== */
+
+.stat-card {
+    background: white;
+    border-radius: 16px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 2.5rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    text-align: center;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    border-color: rgba(102, 126, 234, 0.3);
+}
+
+.stat-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+}
+
+.stat-icon.users {
+    background: rgba(102, 126, 234, 0.1);
+    color: #667eea;
+}
+
+.stat-icon.interviews {
+    background: rgba(245, 87, 108, 0.1);
+    color: #f5576c;
+}
+
+.stat-icon.courses {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10B981;
+}
+
+.stat-number {
+    font-size: 3rem;
+    font-weight: 700;
+    color: #1a202c;
+    margin-bottom: 0.5rem;
+    line-height: 1;
+}
+
+.stat-label {
+    color: #4a5568;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.stat-sublabel {
+    color: #a0aec0;
+    font-size: 0.875rem;
+}
+
+/* ========================================
+   Loading States
+   ======================================== */
+
+.loading-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+}
+
+.spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid rgba(102, 126, 234, 0.2);
+    border-top-color: #667eea;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ========================================
+   Pagination Styling
+   ======================================== */
+
+.pagination-centered {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+/* ========================================
+   Responsive Design
+   ======================================== */
+
+@media (max-width: 768px) {
+    .page-header {
+        padding: 1.5rem 1rem;
+    }
+
+    .stat-card {
+        padding: 2rem;
+    }
+
+    .stat-number {
+        font-size: 2.5rem;
+    }
+
+    .pagination-info {
+        flex-direction: column !important;
+        gap: 8px;
+        text-align: center;
+    }
+
+    .pagination-info > * {
+        width: 100%;
+    }
+
+    .pagination-centered .mud-pagination-item {
+        min-width: 36px;
+        min-height: 36px;
+    }
+}
+
+@media (max-width: 600px) {
+    .stat-icon {
+        width: 56px;
+        height: 56px;
+    }
+
+    .stat-number {
+        font-size: 2rem;
+    }
+}
+
+/* ========================================
+   Utility Classes
+   ======================================== */
+
+.text-white {
+    color: white !important;
+}
+
+.fw-bold {
+    font-weight: 700 !important;
+}
+
+/* ========================================
+   Dark Mode Support (Optional)
+   ======================================== */
+
+@media (prefers-color-scheme: dark) {
+    .stat-card {
+        background: #1e1e1e;
+        border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .stat-number {
+        color: #e5e7eb;
+    }
+
+    .stat-label {
+        color: #9ca3af;
+    }
+
+    .stat-sublabel {
+        color: #6b7280;
+    }
+
+    .custom-table .mud-table-row:hover {
+        background-color: rgba(133, 150, 242, 0.08);
+    }
+
+    .mud-nav-link:hover:not(.active):not(.mud-selected-item) {
+        background-color: rgba(133, 150, 242, 0.06);
+    }
+}
+
+/* ========================================
+   Accessibility Improvements
+   ======================================== */
+
+/* Focus visible for keyboard navigation */
+.mud-button:focus-visible,
+.mud-icon-button:focus-visible,
+.mud-nav-link:focus-visible {
+    outline: 2px solid #677eea;
+    outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .gradient-header-bg {
+        border: 2px solid currentColor;
+    }
+
+    .stat-card {
+        border-width: 2px;
+    }
+}
+
+/* Reduced motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .mud-nav-link,
+    .mud-icon-button,
+    .mud-chip,
+    .mud-paper,
+    .card-hover,
+    .stat-card {
+        transition: none;
+    }
+
+    .spinner {
+        animation: none;
+        border-top-color: transparent;
+    }
+}

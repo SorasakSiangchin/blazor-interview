@@ -83,6 +83,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 // Add application services
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<CourseService>();
 
 var app = builder.Build();
 

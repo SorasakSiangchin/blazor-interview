@@ -1,5 +1,5 @@
 @page "/users"
-
+@using BlazorInterview.Themes
 @inject UserService UserService
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
@@ -10,19 +10,19 @@
 
 <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8 mb-8">
     <!-- Header Section -->
-    <MudPaper Elevation="0" Class="pa-6 mb-6" Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 16px;">
+    <MudPaper Elevation="0" Class="@CustomTheme.GradientHeaderClass pa-6 mb-6">
         <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
             <div>
-                <MudText Typo="Typo.h4" Color="Color.Surface" Class="fw-bold mb-2 text-white">
+                <MudText Typo="Typo.h4" Class="fw-bold mb-2 text-white">
                     User Management
                 </MudText>
-                <MudText Typo="Typo.body2" Color="Color.Surface" Style="opacity: 0.9;" Class="text-white">
+                <MudText Typo="Typo.body2" Class="text-white" Style="opacity: 0.9;">
                     Manage your team members and their roles
                 </MudText>
             </div>
             <MudButton
                 Variant="Variant.Filled"
-                Color="Color.Success"
+                Color="Color.Secondary"
                 StartIcon="@Icons.Material.Filled.Add"
                 OnClick="NavigateToCreate"
                 Size="Size.Large">
@@ -55,9 +55,8 @@
             Hover="true"
             Loading="@_loading"
             LoadingProgressColor="Color.Primary"
-            
             Elevation="0"
-            Class="user-table">
+            Class="custom-table">
             <HeaderContent >
                 <MudTh Style="font-weight: 600;">User</MudTh>
                 <MudTh Style="font-weight: 600;">Contact</MudTh>
@@ -157,45 +156,6 @@
         </MudTable>
     </MudPaper>
 </MudContainer>
-
-<style>
-    /* Custom styling for the user management page */
-    .user-table .mud-table-cell {
-        padding: 16px 12px;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-    }
-
-    .user-table .mud-table-row:hover {
-        background-color: rgba(103, 126, 234, 0.04);
-        transition: background-color 0.2s ease;
-    }
-
-    .user-table .mud-table-head .mud-table-cell {
-        background-color: rgba(0, 0, 0, 0.02);
-        border-bottom: 2px solid rgba(0, 0, 0, 0.1);
-    }
-
-    /* Smooth transitions */
-    .mud-button,
-    .mud-icon-button,
-    .mud-chip {
-        transition: all 0.2s ease;
-    }
-
-    .mud-icon-button:hover {
-        transform: scale(1.1);
-    }
-
-    /* Avatar styling */
-    .mud-avatar {
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
-
-    /* Paper elevation animation */
-    .mud-paper {
-        transition: box-shadow 0.3s ease;
-    }
-</style>
 
 @code {
     private List<User> _users = new();

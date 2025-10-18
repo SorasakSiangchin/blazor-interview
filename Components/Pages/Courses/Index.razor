@@ -1,0 +1,552 @@
+@page "/courses"
+@using BlazorInterview.Models
+@using BlazorInterview.Services
+@using BlazorInterview.Themes
+@using Microsoft.EntityFrameworkCore
+@using CurrieTechnologies.Razor.SweetAlert2
+@inject CourseService CourseService
+@inject NavigationManager Navigation
+@inject SweetAlertService Swal
+@rendermode InteractiveServer
+
+<PageTitle>Courses</PageTitle>
+
+<style>
+    .pagination-centered {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    @@media (max-width: 600px) {
+        .pagination-info {
+            flex-direction: column !important;
+            gap: 8px;
+            text-align: center;
+        }
+
+        .pagination-info > * {
+            width: 100%;
+        }
+
+        .pagination-centered .mud-pagination-item {
+            min-width: 36px;
+            min-height: 36px;
+        }
+    }
+
+    .filter-section {
+        background: var(--mud-palette-background-grey);
+        border-radius: 8px;
+    }
+
+    .course-card-image {
+        height: 180px;
+        object-fit: cover;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .price-badge {
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+</style>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8 mb-8">
+    <!-- Header Section -->
+    <MudPaper Elevation="0" Class="@CustomTheme.GradientHeaderClass pa-6 mb-6">
+        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+            <div>
+                <MudText Typo="Typo.h4" Class="fw-bold mb-2 text-white">
+                    Course Management
+                </MudText>
+                <MudText Typo="Typo.body2" Class="text-white" Style="opacity: 0.9;">
+                    Browse and manage available courses
+                </MudText>
+            </div>
+            <MudButton
+                Variant="Variant.Filled"
+                Color="Color.Secondary"
+                StartIcon="@Icons.Material.Filled.Add"
+                OnClick="OpenCreatePage"
+                Size="Size.Large">
+                New Course
+            </MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <!-- Filter Section -->
+    <MudPaper Class="pa-4 mb-4 filter-section" Elevation="0">
+        <MudStack Spacing="3">
+            <!-- Search Bar -->
+            <MudTextField @bind-Value="searchText"
+                          Placeholder="Search by title, code, or description..."
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          IconSize="Size.Medium"
+                          Immediate="true"
+                          DebounceInterval="300"
+                          OnDebounceIntervalElapsed="ApplyFilters"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+
+            <!-- Filter Controls -->
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6" md="3">
+                    <MudSelect @bind-Value="selectedLevelId"
+                               Label="Level"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Clearable="true"
+                               T="int?"
+                               OnClearButtonClick="@(() => { selectedLevelId = null; ApplyFilters(); })">
+                        @foreach (var level in levels)
+                        {
+                            <MudSelectItem Value="@((int?)level.Id)">@level.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                <MudItem xs="12" sm="6" md="3">
+                    <MudSelect @bind-Value="selectedLanguageId"
+                               Label="Language"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Clearable="true"
+                               T="int?"
+                               OnClearButtonClick="@(() => { selectedLanguageId = null; ApplyFilters(); })">
+                        @foreach (var language in languages)
+                        {
+                            <MudSelectItem Value="@((int?)language.Id)">@language.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                <MudItem xs="12" sm="6" md="2">
+                    <MudNumericField @bind-Value="minPrice"
+                                     Label="Min Price"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Min="0"
+                                     Format="N2"
+                                     T="decimal?"
+                                     Immediate="true"
+                                     DebounceInterval="500"
+                                     OnDebounceIntervalElapsed="ApplyFilters" />
+                </MudItem>
+
+                <MudItem xs="12" sm="6" md="2">
+                    <MudNumericField @bind-Value="maxPrice"
+                                     Label="Max Price"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Min="0"
+                                     Format="N2"
+                                     T="decimal?"
+                                     Immediate="true"
+                                     DebounceInterval="500"
+                                     OnDebounceIntervalElapsed="ApplyFilters" />
+                </MudItem>
+
+                <MudItem xs="12" sm="12" md="2">
+                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mt-1">
+                        <MudSelect @bind-Value="sortBy"
+                                   Label="Sort By"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   T="string">
+                            <MudSelectItem Value="@("title")">Title</MudSelectItem>
+                            <MudSelectItem Value="@("price")">Price</MudSelectItem>
+                        </MudSelect>
+
+                        <MudTooltip Text="@(isDescending ? "Descending" : "Ascending")">
+                            <MudIconButton Icon="@(isDescending ? Icons.Material.Filled.ArrowDownward : Icons.Material.Filled.ArrowUpward)"
+                                           Color="Color.Primary"
+                                           Variant="Variant.Outlined"
+                                           Size="Size.Medium"
+                                           OnClick="ToggleSortDirection" />
+                        </MudTooltip>
+                    </MudStack>
+                </MudItem>
+            </MudGrid>
+
+            <!-- Clear Filters Button -->
+            <MudStack Row="true" Justify="Justify.FlexEnd">
+                <MudButton Variant="Variant.Text"
+                           Color="Color.Secondary"
+                           StartIcon="@Icons.Material.Filled.Clear"
+                           OnClick="ClearFilters"
+                           Size="Size.Small">
+                    Clear Filters
+                </MudButton>
+            </MudStack>
+        </MudStack>
+    </MudPaper>
+
+    @if (isLoading)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mb-4" />
+    }
+    else if (!filteredCourses.Any())
+    {
+        <MudPaper Class="pa-8 text-center" Elevation="0">
+            <MudIcon Icon="@Icons.Material.Filled.SearchOff" Size="Size.Large" Class="mb-2" />
+            <MudText Typo="Typo.body1">No courses found</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Try adjusting your filters</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <!-- Results count display -->
+        <MudPaper Class="pa-3 mb-3 d-flex justify-space-between align-center pagination-info" Elevation="0">
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                <strong>@filteredCourses.Count</strong> course@(filteredCourses.Count != 1 ? "s" : "") found
+                @if (filteredCourses.Count > pageSize)
+                {
+                    <span> - Showing @GetPageStartIndex() to @GetPageEndIndex()</span>
+                }
+            </MudText>
+
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                Page <strong>@currentPage</strong> of <strong>@totalPages</strong>
+            </MudText>
+        </MudPaper>
+
+        <!-- Course cards grid -->
+        <MudGrid Spacing="3">
+            @foreach (var course in paginatedCourses)
+            {
+                <MudItem xs="12" sm="6" md="4">
+                    <MudCard Elevation="2" Class="mud-height-full">
+                        @if (!string.IsNullOrEmpty(course.ImageUrl))
+                        {
+                            <MudCardMedia Image="@course.ImageUrl" Height="180" Class="course-card-image" />
+                        }
+                        else
+                        {
+                            <div class="course-card-image d-flex align-center justify-center">
+                                <MudIcon Icon="@Icons.Material.Filled.School" Size="Size.Large" Color="Color.Surface" />
+                            </div>
+                        }
+
+                        <MudCardContent>
+                            <MudStack Spacing="2">
+                                <MudText Typo="Typo.h6" Class="mb-1">@course.CourseTitle</MudText>
+
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                                    <MudIcon Icon="@Icons.Material.Filled.Tag" Size="Size.Small" Color="Color.Secondary" />
+                                    <MudText Typo="Typo.body2" Color="Color.Secondary">@course.CourseCode</MudText>
+                                </MudStack>
+
+                                @if (course.Level != null)
+                                {
+                                    <MudChip T="string"
+                                             Size="Size.Small"
+                                             Color="Color.Info"
+                                             Variant="Variant.Text"
+                                             Icon="@Icons.Material.Filled.TrendingUp">
+                                        @course.Level.Name
+                                    </MudChip>
+                                }
+
+                                @if (course.Language != null)
+                                {
+                                    <MudChip T="string"
+                                             Size="Size.Small"
+                                             Color="Color.Secondary"
+                                             Variant="Variant.Text"
+                                             Icon="@Icons.Material.Filled.Language">
+                                        @course.Language.Name
+                                    </MudChip>
+                                }
+
+                                @if (!string.IsNullOrEmpty(course.Description))
+                                {
+                                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">
+                                        @(course.Description.Length > 80
+                                            ? course.Description.Substring(0, 80) + "..."
+                                            : course.Description)
+                                    </MudText>
+                                }
+
+                                <MudDivider Class="my-2" />
+
+                                <MudText Typo="Typo.h5" Color="Color.Primary" Class="price-badge">
+                                    @course.Price.ToString("C2")
+                                </MudText>
+                            </MudStack>
+                        </MudCardContent>
+
+                        <MudCardActions>
+                            <MudButton Variant="Variant.Text"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       OnClick="@(() => NavigateToEdit(course.Id))">
+                                Edit
+                            </MudButton>
+                            <MudButton Variant="Variant.Text"
+                                       Color="Color.Error"
+                                       StartIcon="@Icons.Material.Filled.Delete"
+                                       Size="Size.Small"
+                                       OnClick="@(() => ConfirmDelete(course))">
+                                Delete
+                            </MudButton>
+                        </MudCardActions>
+                    </MudCard>
+                </MudItem>
+            }
+        </MudGrid>
+
+        <!-- Pagination component -->
+        @if (totalPages > 1)
+        {
+            <MudPaper Class="pa-4 mt-4 d-flex justify-center" Elevation="0">
+                <MudPagination
+                    Count="@totalPages"
+                    SelectedChanged="OnPageChanged"
+                    Selected="@currentPage"
+                    Color="Color.Primary"
+                    Size="Size.Medium"
+                    ShowFirstButton="true"
+                    ShowLastButton="true"
+                    BoundaryCount="1"
+                    MiddleCount="2"
+                    Class="pagination-centered" />
+            </MudPaper>
+        }
+    }
+</MudContainer>
+
+@code {
+    // Data collections
+    private List<Courses> courses = new();
+    private List<Courses> filteredCourses = new();
+    private List<Courses> paginatedCourses = new();
+    private List<Level> levels = new();
+    private List<Language> languages = new();
+
+    // Filter state
+    private string searchText = string.Empty;
+    private int? selectedLevelId = null;
+    private int? selectedLanguageId = null;
+    private decimal? minPrice = null;
+    private decimal? maxPrice = null;
+    private string sortBy = "title";
+    private bool isDescending = false;
+
+    // Pagination state
+    private bool isLoading = true;
+    private int currentPage = 1;
+    private const int pageSize = 9;
+    private int totalPages => (int)Math.Ceiling(filteredCourses.Count / (double)pageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        isLoading = true;
+
+        // Load courses with related data using CourseService
+        courses = await CourseService.GetAllCoursesAsync();
+
+        // Load levels and languages for filters using CourseService
+        levels = await CourseService.GetAllLevelsAsync();
+        languages = await CourseService.GetAllLanguagesAsync();
+
+        filteredCourses = courses;
+        ApplySortingAndPagination();
+
+        isLoading = false;
+    }
+
+    private void ApplyFilters()
+    {
+        filteredCourses = courses;
+
+        // Apply search filter
+        if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            var search = searchText.ToLower();
+            filteredCourses = filteredCourses.Where(c =>
+                c.CourseTitle.ToLower().Contains(search) ||
+                c.CourseCode.ToLower().Contains(search) ||
+                (!string.IsNullOrEmpty(c.Description) && c.Description.ToLower().Contains(search))
+            ).ToList();
+        }
+
+        // Apply level filter
+        if (selectedLevelId.HasValue)
+        {
+            filteredCourses = filteredCourses.Where(c => c.LevelId == selectedLevelId.Value).ToList();
+        }
+
+        // Apply language filter
+        if (selectedLanguageId.HasValue)
+        {
+            filteredCourses = filteredCourses.Where(c => c.LanguageId == selectedLanguageId.Value).ToList();
+        }
+
+        // Apply price range filter
+        if (minPrice.HasValue)
+        {
+            filteredCourses = filteredCourses.Where(c => c.Price >= minPrice.Value).ToList();
+        }
+
+        if (maxPrice.HasValue)
+        {
+            filteredCourses = filteredCourses.Where(c => c.Price <= maxPrice.Value).ToList();
+        }
+
+        // Reset to page 1 when filters change
+        currentPage = 1;
+        ApplySortingAndPagination();
+    }
+
+    private void ApplySortingAndPagination()
+    {
+        // Apply sorting
+        filteredCourses = sortBy switch
+        {
+            "price" => isDescending
+                ? filteredCourses.OrderByDescending(c => c.Price).ToList()
+                : filteredCourses.OrderBy(c => c.Price).ToList(),
+            _ => isDescending
+                ? filteredCourses.OrderByDescending(c => c.CourseTitle).ToList()
+                : filteredCourses.OrderBy(c => c.CourseTitle).ToList()
+        };
+
+        UpdatePaginatedList();
+    }
+
+    private void UpdatePaginatedList()
+    {
+        int skip = (currentPage - 1) * pageSize;
+        paginatedCourses = filteredCourses
+            .Skip(skip)
+            .Take(pageSize)
+            .ToList();
+
+        StateHasChanged();
+    }
+
+    private void OnPageChanged(int newPage)
+    {
+        currentPage = newPage;
+        UpdatePaginatedList();
+    }
+
+    private int GetPageStartIndex()
+    {
+        if (filteredCourses.Count == 0) return 0;
+        return ((currentPage - 1) * pageSize) + 1;
+    }
+
+    private int GetPageEndIndex()
+    {
+        int endIndex = currentPage * pageSize;
+        return Math.Min(endIndex, filteredCourses.Count);
+    }
+
+    private void ToggleSortDirection()
+    {
+        isDescending = !isDescending;
+        ApplySortingAndPagination();
+    }
+
+    private void ClearFilters()
+    {
+        searchText = string.Empty;
+        selectedLevelId = null;
+        selectedLanguageId = null;
+        minPrice = null;
+        maxPrice = null;
+        sortBy = "title";
+        isDescending = false;
+        ApplyFilters();
+    }
+
+    private void NavigateToEdit(string id)
+    {
+        Navigation.NavigateTo($"/courses/edit/{id}");
+    }
+
+    private async Task ConfirmDelete(Courses course)
+    {
+        var result = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "ลบ Course นี้หรือไม่?",
+            Text = $"คุณต้องการลบ '{course.CourseTitle}' ใช่หรือไม่?",
+            Icon = SweetAlertIcon.Warning,
+            ShowCancelButton = true,
+            ConfirmButtonText = "ตกลง, ลบเลย",
+            CancelButtonText = "ยกเลิก",
+            ConfirmButtonColor = "#d33",
+            CancelButtonColor = "#3085d6",
+            ReverseButtons = true
+        });
+
+        if (!string.IsNullOrEmpty(result.Value))
+        {
+            await DeleteCourse(course.Id);
+        }
+    }
+
+    private async Task DeleteCourse(string id)
+    {
+        try
+        {
+            // Delete course using CourseService (will also delete the image file)
+            var deleted = await CourseService.DeleteCourseAsync(id);
+
+            if (deleted)
+            {
+                await LoadData();
+
+                // Re-apply filters if active
+                if (!string.IsNullOrWhiteSpace(searchText) ||
+                    selectedLevelId.HasValue ||
+                    selectedLanguageId.HasValue ||
+                    minPrice.HasValue ||
+                    maxPrice.HasValue)
+                {
+                    ApplyFilters();
+                }
+
+                // Adjust current page if we deleted the last item on a page
+                if (paginatedCourses.Count == 0 && currentPage > 1)
+                {
+                    currentPage = totalPages;
+                    UpdatePaginatedList();
+                }
+
+                await Swal.FireAsync(new SweetAlertOptions
+                {
+                    Title = "ลบสำเร็จ!",
+                    Text = "ลบ Course เรียบร้อยแล้ว",
+                    Icon = SweetAlertIcon.Success,
+                    Timer = 2000,
+                    ShowConfirmButton = false
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync(new SweetAlertOptions
+            {
+                Title = "เกิดข้อผิดพลาด!",
+                Text = $"ไม่สามารถลบ Course ได้: {ex.Message}",
+                Icon = SweetAlertIcon.Error,
+                ConfirmButtonText = "ตกลง"
+            });
+        }
+    }
+
+    private void OpenCreatePage()
+    {
+        Navigation.NavigateTo("/courses/create");
+    }
+}

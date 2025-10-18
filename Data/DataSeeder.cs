@@ -7,6 +7,47 @@ public static class DataSeeder
 {
     public static async Task SeedDataAsync(ApplicationDbContext context)
     {
+        // Seed Levels (always seed if not exists)
+        if (!await context.Levels.AnyAsync())
+        {
+            var levels = new[]
+            {
+                new Level { Code = "BEG", Name = "Beginner" },
+                new Level { Code = "INT", Name = "Intermediate" },
+                new Level { Code = "ADV", Name = "Advanced" },
+                new Level { Code = "EXP", Name = "Expert" },
+                new Level { Code = "ALL", Name = "All Levels" }
+            };
+
+            context.Levels.AddRange(levels);
+            await context.SaveChangesAsync();
+        }
+
+        // Seed Languages (always seed if not exists)
+        if (!await context.Languages.AnyAsync())
+        {
+            var languages = new[]
+            {
+                new Language { Code = "EN", Name = "English" },
+                new Language { Code = "TH", Name = "ไทย (Thai)" },
+                new Language { Code = "ZH", Name = "中文 (Chinese)" },
+                new Language { Code = "JA", Name = "日本語 (Japanese)" },
+                new Language { Code = "KO", Name = "한국어 (Korean)" },
+                new Language { Code = "ES", Name = "Español (Spanish)" },
+                new Language { Code = "FR", Name = "Français (French)" },
+                new Language { Code = "DE", Name = "Deutsch (German)" },
+                new Language { Code = "IT", Name = "Italiano (Italian)" },
+                new Language { Code = "PT", Name = "Português (Portuguese)" },
+                new Language { Code = "RU", Name = "Русский (Russian)" },
+                new Language { Code = "AR", Name = "العربية (Arabic)" },
+                new Language { Code = "HI", Name = "हिन्दी (Hindi)" },
+                new Language { Code = "VI", Name = "Tiếng Việt (Vietnamese)" }
+            };
+
+            context.Languages.AddRange(languages);
+            await context.SaveChangesAsync();
+        }
+
         // Check if data already exists
         if (await context.Users.AnyAsync() || await context.Interviews.AnyAsync())
         {

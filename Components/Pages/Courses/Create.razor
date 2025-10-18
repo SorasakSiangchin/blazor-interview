@@ -1,0 +1,381 @@
+@page "/courses/create"
+@using BlazorInterview.Models
+@using BlazorInterview.Services
+@using Microsoft.AspNetCore.Components.Forms
+@inject CourseService CourseService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<PageTitle>Create Course</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-6 mb-8">
+    <MudPaper Class="pa-8" Elevation="0" Style="border: 1px solid var(--mud-palette-divider);">
+        <MudStack Spacing="5">
+            <!-- Header Section -->
+            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                <MudStack Spacing="1">
+                    <MudText Typo="Typo.h4" Style="font-weight: 600; letter-spacing: -0.02em;">
+                        Create New Course
+                    </MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        Fill in the details below to create a new course
+                    </MudText>
+                </MudStack>
+                <MudIconButton Icon="@Icons.Material.Filled.Close"
+                               Color="Color.Default"
+                               OnClick="Cancel"
+                               Size="Size.Medium"
+                               title="Close" />
+            </MudStack>
+
+            <MudDivider />
+
+            <!-- Form Section -->
+            <EditForm Model="course" OnValidSubmit="HandleSubmit">
+                <DataAnnotationsValidator />
+
+                <MudStack Spacing="4">
+                    <!-- Course Image Upload Section -->
+                    <MudStack Spacing="3">
+                        <MudText Typo="Typo.h6" Style="font-weight: 500; color: var(--mud-palette-text-primary);">
+                            <MudIcon Icon="@Icons.Material.Filled.Image" Size="Size.Small" Class="mr-2" Style="vertical-align: text-bottom;" />
+                            Course Image
+                        </MudText>
+
+                        <MudItem xs="12" Class="d-flex flex-column align-center mb-2">
+                            <div class="course-image-preview mb-3">
+                                @if (!string.IsNullOrEmpty(imagePreviewUrl))
+                                {
+                                    <MudImage Src="@imagePreviewUrl" Alt="Course" ObjectFit="ObjectFit.Contain" Style="width: 100%; height: 100%;" />
+                                }
+                                else
+                                {
+                                    <div class="course-image-placeholder">
+                                        <MudIcon Icon="@Icons.Material.Filled.School" Size="Size.Large" />
+                                    </div>
+                                }
+                            </div>
+
+                            <MudFileUpload T="IBrowserFile" Accept=".jpg,.jpeg,.png" FilesChanged="OnImageSelected" MaximumFileCount="1">
+                                <ActivatorContent>
+                                    <MudButton
+                                        Variant="Variant.Outlined"
+                                        Color="Color.Primary"
+                                        StartIcon="@Icons.Material.Filled.CloudUpload"
+                                        Size="Size.Small">
+                                        @(imageFile != null ? "Change Image" : "Upload Image")
+                                    </MudButton>
+                                </ActivatorContent>
+                            </MudFileUpload>
+
+                            @if (!string.IsNullOrEmpty(imageError))
+                            {
+                                <MudText Color="Color.Error" Typo="Typo.caption" Class="mt-2">@imageError</MudText>
+                            }
+                            <MudText Typo="Typo.caption" Color="Color.Default" Class="mt-1" Style="opacity: 0.6;">
+                                Max 2MB (jpg, jpeg, png)
+                            </MudText>
+                        </MudItem>
+                    </MudStack>
+
+                    <MudDivider DividerType="DividerType.Middle" />
+
+                    <!-- Course Information Section -->
+                    <MudStack Spacing="3">
+                        <MudText Typo="Typo.h6" Style="font-weight: 500; color: var(--mud-palette-text-primary);">
+                            <MudIcon Icon="@Icons.Material.Filled.BookmarkBorder" Size="Size.Small" Class="mr-2" Style="vertical-align: text-bottom;" />
+                            Course Information
+                        </MudText>
+
+                        <MudGrid Spacing="3">
+                            <MudItem xs="12" md="8">
+                                <MudTextField @bind-Value="course.CourseTitle"
+                                              Label="Course Title"
+                                              Placeholder="e.g., Complete Web Development Bootcamp"
+                                              Variant="Variant.Outlined"
+                                              Required="true"
+                                              RequiredError="Course title is required"
+                                              Immediate="true"
+                                              HelperText="Enter a clear, descriptive title for your course" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="4">
+                                <MudTextField @bind-Value="course.CourseCode"
+                                              Label="Course Code"
+                                              Placeholder="e.g., WEB-101"
+                                              Variant="Variant.Outlined"
+                                              Required="true"
+                                              RequiredError="Course code is required"
+                                              Immediate="true"
+                                              HelperText="Unique identifier" />
+                            </MudItem>
+
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="course.Description"
+                                              Label="Description"
+                                              Placeholder="Provide a detailed description of what students will learn..."
+                                              Variant="Variant.Outlined"
+                                              Lines="5"
+                                              MaxLength="2000"
+                                              Counter="2000"
+                                              HelperText="Describe the course content, objectives, and what students will achieve" />
+                            </MudItem>
+                        </MudGrid>
+                    </MudStack>
+
+                    <MudDivider DividerType="DividerType.Middle" />
+
+                    <!-- Course Settings Section -->
+                    <MudStack Spacing="3">
+                        <MudText Typo="Typo.h6" Style="font-weight: 500; color: var(--mud-palette-text-primary);">
+                            <MudIcon Icon="@Icons.Material.Filled.Settings" Size="Size.Small" Class="mr-2" Style="vertical-align: text-bottom;" />
+                            Course Settings
+                        </MudText>
+
+                        <MudGrid Spacing="3">
+                            <MudItem xs="12" md="6">
+                                <MudSelect @bind-Value="course.LevelId"
+                                           Label="Course Level"
+                                           Placeholder="Select difficulty level"
+                                           Variant="Variant.Outlined"
+                                           Clearable="true"
+                                           HelperText="Optional: Choose the appropriate difficulty level">
+                                    @if (levels != null)
+                                    {
+                                        @foreach (var level in levels)
+                                        {
+                                            <MudSelectItem Value="@((int?)level.Id)">@level.Name</MudSelectItem>
+                                        }
+                                    }
+                                </MudSelect>
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <MudSelect @bind-Value="course.LanguageId"
+                                           Label="Language"
+                                           Placeholder="Select course language"
+                                           Variant="Variant.Outlined"
+                                           Clearable="true"
+                                           HelperText="Optional: Primary language of instruction">
+                                    @if (languages != null)
+                                    {
+                                        @foreach (var language in languages)
+                                        {
+                                            <MudSelectItem Value="@((int?)language.Id)">@language.Name</MudSelectItem>
+                                        }
+                                    }
+                                </MudSelect>
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <MudNumericField @bind-Value="course.Price"
+                                                 Label="Price"
+                                                 Variant="Variant.Outlined"
+                                                 Format="N2"
+                                                 Min="0"
+                                                 Required="true"
+                                                 RequiredError="Price is required"
+                                                 Adornment="Adornment.Start"
+                                                 AdornmentIcon="@Icons.Material.Filled.AttachMoney"
+                                                 HelperText="Set to 0 for free courses" />
+                            </MudItem>
+                        </MudGrid>
+                    </MudStack>
+
+                    <!-- Action Buttons -->
+                    <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="2" Class="mt-4">
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Default"
+                                   OnClick="Cancel"
+                                   StartIcon="@Icons.Material.Filled.ArrowBack"
+                                   Disabled="isSaving">
+                            Cancel
+                        </MudButton>
+                        <MudButton ButtonType="ButtonType.Submit"
+                                   Variant="Variant.Filled"
+                                   Color="Color.Secondary"
+                                   StartIcon="@(isSaving ? null : Icons.Material.Filled.Save)"
+                                   Disabled="isSaving"
+                                   Style="min-width: 140px;">
+                            @if (isSaving)
+                            {
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                                <text>Creating...</text>
+                            }
+                            else
+                            {
+                                <text>Create Course</text>
+                            }
+                        </MudButton>
+                    </MudStack>
+                </MudStack>
+            </EditForm>
+        </MudStack>
+    </MudPaper>
+</MudContainer>
+
+<style>
+    /* Course Image Preview */
+    .course-image-preview {
+        width: 300px;
+        height: 180px;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        transition: transform 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: rgba(103, 126, 234, 0.1);
+    }
+
+    .course-image-preview:hover {
+        transform: scale(1.02);
+    }
+
+    .course-image-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(103, 126, 234, 0.6);
+    }
+
+    /* Responsive adjustments */
+    @@media (max-width: 600px) {
+        .course-image-preview {
+            width: 250px;
+            height: 150px;
+        }
+    }
+</style>
+
+@code {
+    // Model instance for the new course
+    private Courses course = new();
+
+    // Lists for dropdown data
+    private List<Level>? levels;
+    private List<Language>? languages;
+
+    // Image upload handling
+    private IBrowserFile? imageFile;
+    private string? imagePreviewUrl;
+    private string? imageError;
+
+    // UI state management
+    private bool isSaving = false;
+
+    /// <summary>
+    /// Initializes the component by loading dropdown data from database
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Load levels and languages for dropdowns using CourseService
+            levels = await CourseService.GetAllLevelsAsync();
+            languages = await CourseService.GetAllLanguagesAsync();
+        }
+        catch (Exception ex)
+        {
+            // Show error notification if data loading fails
+            Snackbar.Add($"Error loading form data: {ex.Message}", Severity.Error);
+            Console.WriteLine($"Error loading data: {ex}");
+        }
+    }
+
+    /// <summary>
+    /// Handles image file selection and validation
+    /// </summary>
+    private async Task OnImageSelected(IBrowserFile? file)
+    {
+        imageError = null;
+        imageFile = null;
+        imagePreviewUrl = null;
+
+        if (file == null)
+            return;
+
+        // Validate image using CourseService
+        var validationError = CourseService.ValidateImageFile(file.Name, file.Size);
+        if (validationError != null)
+        {
+            imageError = validationError;
+            return;
+        }
+
+        imageFile = file;
+
+        // Create preview
+        try
+        {
+            var buffer = new byte[file.Size];
+            await file.OpenReadStream(maxAllowedSize: 2 * 1024 * 1024).ReadAsync(buffer);
+            var imageType = file.ContentType;
+            imagePreviewUrl = $"data:{imageType};base64,{Convert.ToBase64String(buffer)}";
+        }
+        catch (Exception)
+        {
+            imageError = "Failed to load image preview";
+            imageFile = null;
+        }
+    }
+
+    /// <summary>
+    /// Handles form submission with validation and error handling
+    /// </summary>
+    private async Task HandleSubmit()
+    {
+        isSaving = true;
+
+        try
+        {
+            Stream? imageStream = null;
+            string? imageFileName = null;
+
+            // Prepare image if selected
+            if (imageFile != null)
+            {
+                imageStream = imageFile.OpenReadStream(maxAllowedSize: 2 * 1024 * 1024);
+                imageFileName = imageFile.Name;
+            }
+
+            // UserId can be set later when authentication is implemented
+            if (string.IsNullOrWhiteSpace(course.UserId))
+            {
+                course.UserId = string.Empty;
+            }
+
+            // Create course through CourseService
+            await CourseService.CreateCourseAsync(course, imageStream, imageFileName);
+
+            // Show success notification
+            Snackbar.Add("Course created successfully!", Severity.Success);
+
+            // Navigate back to courses list
+            Navigation.NavigateTo("/courses");
+        }
+        catch (Exception ex)
+        {
+            // Handle errors
+            Snackbar.Add($"Error creating course: {ex.Message}", Severity.Error);
+            Console.WriteLine($"Error creating course: {ex}");
+        }
+        finally
+        {
+            // Reset saving state regardless of outcome
+            isSaving = false;
+        }
+    }
+
+    /// <summary>
+    /// Cancels the form and navigates back to courses list
+    /// </summary>
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/courses");
+    }
+}
